@@ -1,0 +1,473 @@
+### ==============================================================================
+### SWIFTDISPATCH LOGISTICS (PS013) - COMPLETE REST CLIENT TEST SUITE
+### All requests route through API Gateway at http://localhost:8080
+### ==============================================================================
+
+@baseUrl = http://localhost:8080
+@eurekaUrl = http://localhost:8761
+
+# Replace these tokens after running the Login requests in Step 2:
+@customerToken = {{customerLogin.response.body.token}}
+@courierToken = {{courierLogin.response.body.token}}
+@adminToken = {{adminLogin.response.body.token}}
+
+# Dynamic entity IDs to replace or chain during testing:
+@shipmentId = shp-90a11e62
+@trackingId = SWD-8942-IN
+@notificationId = notif-test-01
+@userId = CUST-1001
+
+
+### ==============================================================================
+### 1. INFRASTRUCTURE & DISCOVERY CHECKS (Public / No Auth)
+### ==============================================================================
+
+### 1.1 Eureka Server Apps Discovery
+GET {{eurekaUrl}}/eureka/apps
+Accept: application/json
+
+### 1.2 API Gateway Health Check
+GET {{baseUrl}}/actuator/health
+Accept: application/json
+
+### 1.3 Auth Service Health Check
+GET {{baseUrl}}/api/auth/health
+Accept: application/json
+
+### 1.4 Shipment Service Health Check
+GET {{baseUrl}}/api/shipments/health
+Accept: application/json
+
+### 1.5 Tracking Service Health Check
+GET {{baseUrl}}/api/tracking/health
+Accept: application/json
+
+### 1.6 Notification Service Health Check
+GET {{baseUrl}}/api/notifications/health
+Accept: application/json
+
+
+### ==============================================================================
+### 2. AUTHENTICATION & USER MANAGEMENT (Auth Service - Port 8081 via Gateway)
+### ==============================================================================
+
+### 2.1 Customer Login (Extracts Customer JWT)
+# Role: Public -> Returns CUSTOMER token
+# @name customerLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "rajesh.sharma@example.com",
+  "password": "password123"
+}
+
+### 2.2 Courier Login (Extracts Courier JWT)
+# Role: Public -> Returns COURIER token
+# @name courierLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "suresh.courier@swiftdispatch.io",
+  "password": "courierPass2024"
+}
+
+### 2.3 Admin Login (Extracts Admin JWT)
+# Role: Public -> Returns ADMIN token
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@swiftdispatch.io",
+  "password": "adminPass2024"
+}
+
+### 2.4 Login Negative Test: Invalid Password (Expect 401 Unauthorized)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "rajesh.sharma@example.com",
+  "password": "WrongPassword999!"
+}
+
+### 2.5 Customer Registration
+# Role: Public -> Creates new customer account
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "priya.nair@example.com",
+  "password": "CustomerSecure123!",
+  "fullName": "Priya Nair",
+  "role": "CUSTOMER",
+  "phone": "+91-9876500112"
+}
+
+### 2.6 Get Current User Profile
+# Role: CUSTOMER, COURIER, or ADMIN
+GET {{baseUrl}}/api/auth/profile
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 2.7 List All Users (Admin Only)
+# Role: ADMIN -> Expect 200 OK
+GET {{baseUrl}}/api/auth/users
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 2.8 List All Users as Customer (Negative - Expect 403 Forbidden)
+GET {{baseUrl}}/api/auth/users
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 2.9 Get User Details by ID (Admin Only)
+# Role: ADMIN -> Expect 200 OK
+GET {{baseUrl}}/api/auth/users/CUST-1001
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 2.10 Update User Profile / Status (Admin Only)
+# Role: ADMIN -> Expect 200 OK
+PUT {{baseUrl}}/api/auth/users/CUST-1001
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Rajesh Sharma",
+  "phone": "+91-9876543210",
+  "role": "CUSTOMER",
+  "active": true
+}
+
+
+### ==============================================================================
+### 3. SHIPMENT MANAGEMENT (Shipment Service - Port 8082 via Gateway)
+### ==============================================================================
+
+### 3.1 Public Guest Track Shipment by Tracking ID (No Auth Required)
+# Role: Guest/Public
+GET {{baseUrl}}/api/shipments/track/SWD-8942-IN
+Accept: application/json
+
+### 3.2 Public Guest Track Shipment Negative: Not Found (Expect 404)
+GET {{baseUrl}}/api/shipments/track/SWD-INVALID-999
+Accept: application/json
+
+### 3.3 Create Shipment (Customer or Admin)
+# Role: CUSTOMER or ADMIN -> Expect 201 Created
+# Accepts packageInfo, packageDetails, or package
+# @name createShipment
+POST {{baseUrl}}/api/shipments
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "sender": {
+    "name": "Rajesh Sharma",
+    "phone": "+91-9876543210",
+    "address": "Flat 402, Green Acres",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "pincode": "400001",
+    "lat": 19.0760,
+    "lng": 72.8777
+  },
+  "receiver": {
+    "name": "Sunita Rao",
+    "phone": "+91-9822114477",
+    "address": "Prestige Tech Park, Marathahalli",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "pincode": "560103",
+    "lat": 12.9352,
+    "lng": 77.6946
+  },
+  "packageInfo": {
+    "weight": 3.2,
+    "dimensions": "40x30x20 cm",
+    "type": "Electronics",
+    "description": "High-Definition Diagnostic Monitor",
+    "priority": "Express"
+  },
+  "price": 680.0,
+  "notes": "Fragile medical electronic equipment, handle with care"
+}
+
+### 3.4 Create Shipment Negative: Missing Package Details (Expect 400 Bad Request)
+POST {{baseUrl}}/api/shipments
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "sender": {
+    "name": "Rajesh Sharma",
+    "phone": "+91-9876543210"
+  }
+}
+
+### 3.5 List Shipments (Role-based: Customer sees own, Courier sees assigned, Admin sees all)
+# Role: CUSTOMER
+GET {{baseUrl}}/api/shipments
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 3.6 List Shipments with Status Filter
+# Role: CUSTOMER or ADMIN
+GET {{baseUrl}}/api/shipments?status=In Transit
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 3.7 Get Shipment by ID
+# Role: CUSTOMER (own), COURIER (assigned), or ADMIN (any)
+GET {{baseUrl}}/api/shipments/{{shipmentId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 3.8 Update Shipment Details (Customer before pickup or Admin)
+# Role: CUSTOMER or ADMIN -> Expect 200 OK
+PUT {{baseUrl}}/api/shipments/{{shipmentId}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "receiver": {
+    "name": "Sunita Rao",
+    "phone": "+91-9822114499",
+    "address": "Prestige Tech Park, Tower 2, Marathahalli",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "pincode": "560103"
+  },
+  "notes": "Updated: Deliver to reception on 4th floor"
+}
+
+### 3.9 Partial Update Shipment Details (PATCH Alias)
+# Role: CUSTOMER or ADMIN
+PATCH {{baseUrl}}/api/shipments/{{shipmentId}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "notes": "Patched: Special delivery instructions verified"
+}
+
+### 3.10 Assign Courier to Shipment (Admin Only)
+# Role: ADMIN -> Expect 200 OK
+PUT {{baseUrl}}/api/shipments/{{shipmentId}}/assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "courierId": "CR-201",
+  "courierName": "Suresh Kumar",
+  "courierPhone": "+91-9900112233"
+}
+
+### 3.11 Update Shipment Delivery Status (Courier or Admin)
+# Role: COURIER or ADMIN -> Expect 200 OK
+PUT {{baseUrl}}/api/shipments/{{shipmentId}}/status
+Authorization: Bearer {{courierToken}}
+Content-Type: application/json
+
+{
+  "status": "In Transit",
+  "location": "Pune Highway Logistics Hub",
+  "notes": "Package loaded on vehicle SWD-TRK-08"
+}
+
+### 3.12 Cancel Shipment (POST Alias)
+# Role: CUSTOMER (before dispatch) or ADMIN
+POST {{baseUrl}}/api/shipments/{{shipmentId}}/cancel
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 3.13 Cancel Shipment (PUT Alias)
+# Role: CUSTOMER (before dispatch) or ADMIN
+PUT {{baseUrl}}/api/shipments/{{shipmentId}}/cancel
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 3.14 Delete Shipment Negative: Customer Forbidden (Expect 403 Forbidden)
+DELETE {{baseUrl}}/api/shipments/{{shipmentId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 3.15 Delete Shipment (Admin Only)
+# Role: ADMIN -> Expect 200 OK
+DELETE {{baseUrl}}/api/shipments/{{shipmentId}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 3.16 Method Not Allowed Test (POST to GET health -> Expect 405 Method Not Allowed)
+POST {{baseUrl}}/api/shipments/health
+Content-Type: application/json
+
+{}
+
+
+### ==============================================================================
+### 4. REAL-TIME TRACKING & TELEMETRY (Tracking Service - Port 8083 via Gateway)
+### ==============================================================================
+
+### 4.1 Get Live Tracking & Checkpoints by Tracking ID (Public / Guest)
+# Role: Guest/Public -> Expect 200 OK
+GET {{baseUrl}}/api/tracking/{{trackingId}}
+Accept: application/json
+
+### 4.2 Get Checkpoint History Timeline by Tracking ID (Public / Guest)
+# Role: Guest/Public -> Expect 200 OK
+GET {{baseUrl}}/api/tracking/{{trackingId}}/history
+Accept: application/json
+
+### 4.3 Add Milestone Checkpoint Telemetry (Courier or Admin)
+# Role: COURIER or ADMIN -> Expect 201 Created
+POST {{baseUrl}}/api/tracking/{{trackingId}}/checkpoint
+Authorization: Bearer {{courierToken}}
+Content-Type: application/json
+
+{
+  "title": "Arrived at Sorting Facility",
+  "status": "In Transit",
+  "location": "Navi Mumbai Central Hub, Sector 18",
+  "description": "Barcode scanned and sorted into delivery zone 4",
+  "lat": 19.0330,
+  "lng": 73.0297,
+  "sourceType": "hub-scanner",
+  "completed": true
+}
+
+### 4.4 Update Courier GPS Telemetry Location (Courier)
+# Role: COURIER -> Expect 200 OK
+POST {{baseUrl}}/api/tracking/{{trackingId}}/location
+Authorization: Bearer {{courierToken}}
+Content-Type: application/json
+
+{
+  "courierId": "CR-201",
+  "lat": 19.0410,
+  "lng": 73.0380,
+  "cityName": "Navi Mumbai",
+  "speed": 55.4,
+  "battery": 88,
+  "updateSource": "courier-mobile-gps"
+}
+
+### 4.5 Update Shipment Delivery Status Stage (POST)
+# Role: COURIER or ADMIN -> Expect 200 OK
+POST {{baseUrl}}/api/tracking/{{trackingId}}/status?status=Out for Delivery&location=Gurugram Delivery Center&description=Assigned to last mile courier&lat=28.4595&lng=77.0266
+Authorization: Bearer {{courierToken}}
+Accept: application/json
+
+### 4.6 Update Shipment Delivery Status Stage (PUT Alias)
+# Role: COURIER or ADMIN -> Expect 200 OK
+PUT {{baseUrl}}/api/tracking/{{trackingId}}/status?status=Delivered&location=Customer Gate 1&description=Delivered to recipient with digital signature
+Authorization: Bearer {{courierToken}}
+Accept: application/json
+
+### 4.7 Tracking Negative Test: Invalid Tracking ID Checkpoint (Expect 404)
+POST {{baseUrl}}/api/tracking/SWD-NON-EXISTENT-999/checkpoint
+Authorization: Bearer {{courierToken}}
+Content-Type: application/json
+
+{
+  "status": "In Transit",
+  "location": "Unknown Location"
+}
+
+
+### ==============================================================================
+### 5. NOTIFICATIONS & ALERTS (Notification Service - Port 8084 via Gateway)
+### ==============================================================================
+
+### 5.1 Create Shipment Status Notification (Courier / Admin / System)
+# Role: COURIER, ADMIN, or Inter-Service -> Expect 201 Created
+# @name createNotification
+POST {{baseUrl}}/api/notifications
+Authorization: Bearer {{courierToken}}
+Content-Type: application/json
+
+{
+  "userId": "CUST-1001",
+  "targetRole": "CUSTOMER",
+  "type": "SHIPMENT_UPDATE",
+  "title": "Package Out For Delivery",
+  "message": "Courier Suresh Kumar is on the way with your package SWD-8942-IN.",
+  "trackingId": "SWD-8942-IN"
+}
+
+### 5.2 Create Notification Negative: Missing Required Fields (Expect 400 Bad Request)
+POST {{baseUrl}}/api/notifications
+Authorization: Bearer {{courierToken}}
+Content-Type: application/json
+
+{
+  "message": "Incomplete notification payload"
+}
+
+### 5.3 Get User Notifications (Filtered by userId)
+# Role: CUSTOMER -> Expect 200 OK
+GET {{baseUrl}}/api/notifications?userId={{userId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.4 Get Unread Notifications Only
+# Role: CUSTOMER -> Expect 200 OK
+GET {{baseUrl}}/api/notifications?userId={{userId}}&unreadOnly=true
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.5 Get Notification by ID
+# Role: CUSTOMER, COURIER, or ADMIN -> Expect 200 OK
+GET {{baseUrl}}/api/notifications/{{notificationId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.6 Mark Notification as Read (PUT)
+# Role: CUSTOMER or recipient -> Expect 200 OK
+PUT {{baseUrl}}/api/notifications/{{notificationId}}/read
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.7 Mark Notification as Read (PATCH Alias)
+# Role: CUSTOMER or recipient -> Expect 200 OK
+PATCH {{baseUrl}}/api/notifications/{{notificationId}}/read
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.8 Get Unread Notifications Count
+# Role: CUSTOMER, COURIER, or ADMIN -> Expect 200 OK
+GET {{baseUrl}}/api/notifications/unread-count?userId={{userId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.9 Get Unread Notifications Count (Slash Alias)
+# Role: CUSTOMER, COURIER, or ADMIN -> Expect 200 OK
+GET {{baseUrl}}/api/notifications/unread/count?userId={{userId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.10 Mark All Notifications as Read (PUT)
+# Role: CUSTOMER -> Expect 200 OK
+PUT {{baseUrl}}/api/notifications/read-all?userId={{userId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.11 Mark All Notifications as Read (Alias)
+# Role: CUSTOMER -> Expect 200 OK
+PUT {{baseUrl}}/api/notifications/mark-all-read?userId={{userId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.12 Delete Notification by ID
+# Role: CUSTOMER or ADMIN -> Expect 200 OK
+DELETE {{baseUrl}}/api/notifications/{{notificationId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### 5.13 Delete Notification Negative: Not Found (Expect 404)
+DELETE {{baseUrl}}/api/notifications/notif-invalid-999
+Authorization: Bearer {{customerToken}}
+Accept: application/json

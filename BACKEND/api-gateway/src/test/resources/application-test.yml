@@ -1,0 +1,47 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: api-gateway-test
+  cloud:
+    discovery:
+      enabled: false
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: auth-service-test
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - name: JwtAuthenticationFilter
+        - id: shipment-service-test
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/shipments/**
+          filters:
+            - name: JwtAuthenticationFilter
+        - id: tracking-service-test
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/tracking/**
+          filters:
+            - name: JwtAuthenticationFilter
+        - id: notification-service-test
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - name: JwtAuthenticationFilter
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970

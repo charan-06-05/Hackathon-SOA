@@ -1,0 +1,24 @@
+# Environment variables — NEVER commit these!
+.env
+*.env
+.env.local
+.env.production
+
+# Maven build output
+target/
+*.jar
+*.war
+*.class
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db

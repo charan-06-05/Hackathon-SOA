@@ -1,0 +1,353 @@
+{
+  "info": {
+    "name": "SwiftDispatch Logistics Microservices API",
+    "_postman_id": "swiftdispatch-logistics-collection-v2",
+    "description": "Complete Postman collection for SwiftDispatch Logistics (PS013). Includes Eureka, API Gateway, Auth, Shipment CRUD, Telemetry Tracking, and Notifications.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_jwt_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_shipment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_tracking_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Login Customer (Direct JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('jwt_token', res.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rajesh.sharma@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/auth/login",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login Admin (Direct JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('admin_jwt_token', res.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@swiftdispatch.io\",\n  \"password\": \"adminPass2024\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/auth/login",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Register New Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Rahul Verma\",\n  \"email\": \"rahul.verma@example.com\",\n  \"phone\": \"+91-9876500001\",\n  \"password\": \"securePass2025\",\n  \"role\": \"CUSTOMER\",\n  \"city\": \"Mumbai\",\n  \"state\": \"Maharashtra\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/auth/register",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Shipment Service (CRUD)",
+      "item": [
+        {
+          "name": "Create Shipment (POST)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.id) {",
+                  "    pm.collectionVariables.set('test_shipment_id', res.id);",
+                  "    pm.collectionVariables.set('test_tracking_id', res.trackingId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"CUST-1001\",\n  \"customerName\": \"Rajesh Sharma\",\n  \"customerEmail\": \"rajesh.sharma@example.com\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"sender\": {\n    \"senderName\": \"Rajesh Sharma\",\n    \"senderPhone\": \"+91-9876543210\",\n    \"senderAddress\": \"Flat 402, Green Acres\",\n    \"senderCity\": \"Mumbai\",\n    \"senderState\": \"Maharashtra\",\n    \"senderPincode\": \"400001\",\n    \"senderLat\": 19.0760,\n    \"senderLng\": 72.8777\n  },\n  \"receiver\": {\n    \"receiverName\": \"Amit Verma\",\n    \"receiverPhone\": \"+91-9811223344\",\n    \"receiverAddress\": \"Cyber City Tech Park\",\n    \"receiverCity\": \"Gurugram\",\n    \"receiverState\": \"Haryana\",\n    \"receiverPincode\": \"122002\",\n    \"receiverLat\": 28.4595,\n    \"receiverLng\": 77.0266\n  },\n  \"packageInfo\": {\n    \"packageType\": \"ELECTRONICS\",\n    \"description\": \"Graphic tablet with stylus\",\n    \"weight\": 1.8,\n    \"priority\": \"EXPRESS\",\n    \"dimensions\": \"35x25x5 cm\"\n  },\n  \"notes\": \"Fragile handle with care\",\n  \"price\": 540.0\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "List All Shipments (GET)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "Get Shipment By ID (GET)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments/{{test_shipment_id}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments", "{{test_shipment_id}}"]
+            }
+          }
+        },
+        {
+          "name": "General Update Shipment (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Leave package with security reception at gate 2\",\n  \"receiver\": {\n    \"receiverName\": \"Amit Verma\",\n    \"receiverPhone\": \"+91-9811223344\",\n    \"receiverAddress\": \"Tower B, Cyber City Tech Park\",\n    \"receiverCity\": \"Gurugram\",\n    \"receiverState\": \"Haryana\",\n    \"receiverPincode\": \"122002\",\n    \"receiverLat\": 28.4595,\n    \"receiverLng\": 77.0266\n  }\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments/{{test_shipment_id}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments", "{{test_shipment_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Shipment Status (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_TRANSIT\",\n  \"location\": \"Pune Central Sorting Facility\",\n  \"lat\": 18.5204,\n  \"lng\": 73.8567,\n  \"notes\": \"Departed origin sorting center\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments/{{test_shipment_id}}/status",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments", "{{test_shipment_id}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Assign Courier (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courierId\": \"CR-201\",\n  \"courierName\": \"Suresh Kumar\",\n  \"courierPhone\": \"+91-9900112233\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments/{{test_shipment_id}}/assign",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments", "{{test_shipment_id}}", "assign"]
+            }
+          }
+        },
+        {
+          "name": "Delete Shipment (DELETE - Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments/{{test_shipment_id}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments", "{{test_shipment_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Public Guest Tracking (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway_url}}/api/shipments/track/{{test_tracking_id}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "shipments", "track", "{{test_tracking_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Telemetry Tracking Service",
+      "item": [
+        {
+          "name": "Get Tracking Details (GET)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/tracking/{{test_tracking_id}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "tracking", "{{test_tracking_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Add Milestone Checkpoint (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"location\": \"Pune Regional Hub\",\n  \"status\": \"In Transit\",\n  \"description\": \"Scanned at automated distribution belt\",\n  \"latitude\": 18.5204,\n  \"longitude\": 73.8567\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/tracking/{{test_tracking_id}}/checkpoint",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "tracking", "{{test_tracking_id}}", "checkpoint"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Notification Service",
+      "item": [
+        {
+          "name": "Get Notifications For User (GET)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/notifications?userId=CUST-1001",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "notifications"],
+              "query": [
+                { "key": "userId", "value": "CUST-1001" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Notification Alert (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Package Arriving Soon\",\n  \"message\": \"Your courier is out for delivery with parcel.\",\n  \"type\": \"status_update\",\n  \"targetRole\": \"customer\",\n  \"referenceId\": \"{{test_tracking_id}}\",\n  \"userId\": \"CUST-1001\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/api/notifications",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "notifications"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
