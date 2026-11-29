@@ -18,6 +18,14 @@ public class ShipmentResponse {
     private Map<String, Object> packageDetails;
     private String bookingDate;
     private String expectedDelivery;
+    private String guaranteedDeliveryDate;
+    private String estimatedDeliveryTime;
+    private String delayStatus = "ON_TIME";
+    private Integer delayMinutes = 0;
+    private Double remainingDistanceKm = 0.0;
+    private Double estimatedSpeedKmph = 45.0;
+    private String delayReason = "On schedule";
+    private boolean isDelayed = false;
     private String status;
     private String assignedCourierId;
     private String assignedCourierName;
@@ -76,6 +84,14 @@ public class ShipmentResponse {
 
         res.bookingDate = s.getBookingDate();
         res.expectedDelivery = s.getExpectedDelivery();
+        res.guaranteedDeliveryDate = s.getExpectedDelivery();
+        res.estimatedDeliveryTime = s.getEstimatedDeliveryTime() != null ? s.getEstimatedDeliveryTime() : s.getExpectedDelivery();
+        res.delayStatus = s.getDelayStatus() != null ? s.getDelayStatus() : "ON_TIME";
+        res.delayMinutes = s.getDelayMinutes() != null ? s.getDelayMinutes() : 0;
+        res.remainingDistanceKm = s.getRemainingDistanceKm() != null ? s.getRemainingDistanceKm() : 0.0;
+        res.estimatedSpeedKmph = s.getEstimatedSpeedKmph() != null ? s.getEstimatedSpeedKmph() : 45.0;
+        res.delayReason = s.getDelayReason() != null ? s.getDelayReason() : "On schedule";
+        res.isDelayed = "DELAYED".equalsIgnoreCase(res.delayStatus) || "POTENTIAL_DELAY".equalsIgnoreCase(res.delayStatus);
         res.status = s.getStatus() != null ? s.getStatus().getDisplayName() : "Pending";
         res.assignedCourierId = s.getAssignedCourierId();
         res.assignedCourierName = s.getAssignedCourierName();
@@ -109,6 +125,14 @@ public class ShipmentResponse {
     public Map<String, Object> getPackage() { return packageDetails; }
     public String getBookingDate() { return bookingDate; }
     public String getExpectedDelivery() { return expectedDelivery; }
+    public String getGuaranteedDeliveryDate() { return guaranteedDeliveryDate; }
+    public String getEstimatedDeliveryTime() { return estimatedDeliveryTime; }
+    public String getDelayStatus() { return delayStatus; }
+    public Integer getDelayMinutes() { return delayMinutes; }
+    public Double getRemainingDistanceKm() { return remainingDistanceKm; }
+    public Double getEstimatedSpeedKmph() { return estimatedSpeedKmph; }
+    public String getDelayReason() { return delayReason; }
+    public boolean isDelayed() { return isDelayed; }
     public String getStatus() { return status; }
     public String getAssignedCourierId() { return assignedCourierId; }
     public String getAssignedCourierName() { return assignedCourierName; }

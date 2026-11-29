@@ -32,4 +32,23 @@ public class NotificationServiceClient {
             log.warn("Could not dispatch notification to notification-service for {}: {}", trackingId, e.getMessage());
         }
     }
+
+    public void sendDelayAlert(String trackingId, String delayStatus, int delayMinutes, String newEta, String customerId, String reason) {
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("title", "⚠️ Delivery Delay Alert: " + trackingId);
+            body.put("message", "Shipment " + trackingId + " is running behind schedule (" + reason + "). New Estimated Delivery: " + newEta + ".");
+            body.put("type", "delay_alert");
+            body.put("targetRole", "customer");
+            body.put("relatedTrackingId", trackingId);
+            if (customerId != null) {
+                body.put("userId", customerId);
+            }
+
+            restTemplate.postForObject(NOTIFICATION_SERVICE_URL, body, Void.class);
+            log.info("Dispatched delay alert to notification-service for trackingId={}", trackingId);
+        } catch (Exception e) {
+            log.warn("Could not dispatch delay alert to notification-service for {}: {}", trackingId, e.getMessage());
+        }
+    }
 }

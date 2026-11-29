@@ -30,6 +30,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public tracking endpoints (e.g., guest tracking lookup by tracking number)
                 .requestMatchers(HttpMethod.GET, "/api/shipments/track/**").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/api/shipments/*/status", "/api/shipments/*/eta").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/shipments/*/status", "/api/shipments/*/eta").permitAll()
                 .requestMatchers("/api/shipments/health", "/api/shipments/health/**").permitAll()
                 .requestMatchers("/actuator/**").permitAll()
 

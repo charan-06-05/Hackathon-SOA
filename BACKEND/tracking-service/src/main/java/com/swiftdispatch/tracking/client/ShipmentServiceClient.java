@@ -48,4 +48,21 @@ public class ShipmentServiceClient {
             log.warn("Could not sync status to shipment-service for {}: {}", trackingId, e.getMessage());
         }
     }
+
+    public void syncEtaToShipment(String trackingId, String estimatedDeliveryTime, String delayStatus, Integer delayMinutes, Double remainingDistanceKm, Double estimatedSpeedKmph, String delayReason) {
+        try {
+            java.util.Map<String, Object> body = new java.util.HashMap<>();
+            body.put("estimatedDeliveryTime", estimatedDeliveryTime);
+            body.put("delayStatus", delayStatus);
+            body.put("delayMinutes", delayMinutes != null ? delayMinutes : 0);
+            body.put("remainingDistanceKm", remainingDistanceKm != null ? remainingDistanceKm : 0.0);
+            body.put("estimatedSpeedKmph", estimatedSpeedKmph != null ? estimatedSpeedKmph : 45.0);
+            body.put("delayReason", delayReason);
+
+            restTemplate.put(SHIPMENT_SERVICE_URL + "/" + trackingId + "/eta", body);
+            log.info("Synced dynamic ETA to shipment-service for {}: ETA={}, status={}", trackingId, estimatedDeliveryTime, delayStatus);
+        } catch (Exception e) {
+            log.warn("Could not sync ETA to shipment-service for {}: {}", trackingId, e.getMessage());
+        }
+    }
 }

@@ -174,6 +174,28 @@ public class ShipmentController {
     }
 
     /**
+     * Get delayed shipments (Smart Delivery ETA & Delay Alert system).
+     * GET /api/shipments/delayed
+     */
+    @GetMapping("/delayed")
+    public ResponseEntity<List<ShipmentResponse>> getDelayedShipments(Authentication authentication) {
+        return ResponseEntity.ok(shipmentService.getDelayedShipments(authentication));
+    }
+
+    /**
+     * Update dynamic ETA and delay metrics (invoked by Tracking Service or Courier).
+     * PUT /api/shipments/{id}/eta
+     */
+    @PutMapping("/{id}/eta")
+    public ResponseEntity<?> updateEta(@PathVariable("id") String id, @RequestBody UpdateEtaRequest request) {
+        try {
+            return ResponseEntity.ok(shipmentService.updateEta(id, request));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "error", e.getMessage()));
+        }
+    }
+
+    /**
      * Health check endpoint.
      * GET /api/shipments/health
      */

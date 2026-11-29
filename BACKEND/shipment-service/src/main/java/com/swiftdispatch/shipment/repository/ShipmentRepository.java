@@ -21,5 +21,7 @@ public interface ShipmentRepository extends JpaRepository<Shipment, String> {
 
     List<Shipment> findByStatus(ShipmentStatus status);
 
+    List<Shipment> findByDelayStatusIn(List<String> delayStatuses);
+
     boolean existsByTrackingIdIgnoreCase(String trackingId);
 }

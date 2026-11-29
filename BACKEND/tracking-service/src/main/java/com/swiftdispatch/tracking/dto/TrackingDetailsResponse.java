@@ -14,6 +14,15 @@ public class TrackingDetailsResponse {
     private List<CheckpointDto> checkpoints;
     private Map<String, Object> shipmentInfo;
 
+    private String estimatedDeliveryTime;
+    private String guaranteedDeliveryDate;
+    private String delayStatus = "ON_TIME";
+    private Integer delayMinutes = 0;
+    private Double remainingDistanceKm = 0.0;
+    private Double estimatedSpeedKmph = 45.0;
+    private String delayReason = "On schedule";
+    private boolean isDelayed = false;
+
     public TrackingDetailsResponse() {}
 
     public String getTrackingId() { return trackingId; }
@@ -42,4 +51,28 @@ public class TrackingDetailsResponse {
 
     public Map<String, Object> getShipmentInfo() { return shipmentInfo; }
     public void setShipmentInfo(Map<String, Object> shipmentInfo) { this.shipmentInfo = shipmentInfo; }
+
+    public String getEstimatedDeliveryTime() { return estimatedDeliveryTime; }
+    public void setEstimatedDeliveryTime(String estimatedDeliveryTime) { this.estimatedDeliveryTime = estimatedDeliveryTime; }
+
+    public String getGuaranteedDeliveryDate() { return guaranteedDeliveryDate; }
+    public void setGuaranteedDeliveryDate(String guaranteedDeliveryDate) { this.guaranteedDeliveryDate = guaranteedDeliveryDate; }
+
+    public String getDelayStatus() { return delayStatus; }
+    public void setDelayStatus(String delayStatus) { this.delayStatus = delayStatus; }
+
+    public Integer getDelayMinutes() { return delayMinutes; }
+    public void setDelayMinutes(Integer delayMinutes) { this.delayMinutes = delayMinutes; }
+
+    public Double getRemainingDistanceKm() { return remainingDistanceKm; }
+    public void setRemainingDistanceKm(Double remainingDistanceKm) { this.remainingDistanceKm = remainingDistanceKm; }
+
+    public Double getEstimatedSpeedKmph() { return estimatedSpeedKmph; }
+    public void setEstimatedSpeedKmph(Double estimatedSpeedKmph) { this.estimatedSpeedKmph = estimatedSpeedKmph; }
+
+    public String getDelayReason() { return delayReason; }
+    public void setDelayReason(String delayReason) { this.delayReason = delayReason; }
+
+    public boolean isDelayed() { return isDelayed; }
+    public void setDelayed(boolean delayed) { this.isDelayed = delayed; }
 }

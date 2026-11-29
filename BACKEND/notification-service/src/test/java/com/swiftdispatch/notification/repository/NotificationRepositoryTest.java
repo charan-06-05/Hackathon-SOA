@@ -28,6 +28,8 @@ class NotificationRepositoryTest {
         n.setMessage("Your package status changed");
         n.setType("status_update");
         n.setRead(read);
+        n.setTimestamp("Just now");
+        n.setCreatedAt(java.time.Instant.now());
         return n;
     }
 

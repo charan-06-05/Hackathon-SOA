@@ -33,6 +33,7 @@ class TrackingRepositoryTest {
         cp1.setTitle("Booked");
         cp1.setStatus("Booked");
         cp1.setLocation("Origin Hub");
+        cp1.setTimestamp("Nov 29, 2026, 01:00 AM");
         cp1.setCurrent(false);
         cp1.setCompleted(true);
         checkpointRepository.save(cp1);
@@ -43,6 +44,7 @@ class TrackingRepositoryTest {
         cp2.setTitle("In Transit");
         cp2.setStatus("In Transit");
         cp2.setLocation("Highway Hub");
+        cp2.setTimestamp("Nov 29, 2026, 02:00 AM");
         cp2.setCurrent(true);
         cp2.setCompleted(true);
         checkpointRepository.save(cp2);

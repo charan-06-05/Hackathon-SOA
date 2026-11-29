@@ -1,0 +1,16 @@
+# ===================================================================
+# SwiftDispatch Tracking Service - Instance 2 (Port 8093)
+# Profile: instance2
+# Run configuration:
+#   - VM arguments: -Dserver.port=8093
+#   - OR Spring Boot Profile: instance2
+# ===================================================================
+
+server:
+  port: 8093
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 10

@@ -36,6 +36,9 @@ public class TrackingService {
     @Autowired
     private NotificationServiceClient notificationClient;
 
+    @Autowired
+    private SmartEtaCalculator etaCalculator;
+
     @PostConstruct
     public void seedInitialDemoCheckpoints() {
         if (checkpointRepository.count() == 0) {
@@ -108,6 +111,8 @@ public class TrackingService {
         // Update telemetry location
         if (req.getLat() != null && req.getLng() != null) {
             updateCourierLocation(trackingId, req.getLat(), req.getLng(), req.getLocation(), null, "manual-courier");
+        } else {
+            recalculateAndSyncEta(trackingId, cp.getLat(), cp.getLng(), null);
         }
 
         // Notify Notification Service
@@ -132,7 +137,9 @@ public class TrackingService {
         tel.setUpdateSource(source != null ? source : "browser-gps");
         tel.setUpdatedAt(java.time.Instant.now());
 
-        return telemetryRepository.save(tel);
+        CourierTelemetry saved = telemetryRepository.save(tel);
+        recalculateAndSyncEta(trackingId, lat, lng, tel.getSpeed());
+        return saved;
     }
 
     /**
@@ -203,10 +210,99 @@ public class TrackingService {
 
         // Fetch shipment metadata from shipment-service
         Map<String, Object> shipmentData = shipmentClient.getShipmentDetails(cleanId);
+        Double destLat = null, destLng = null;
+        String priority = "STANDARD";
+        String expectedDelivery = null;
+
         if (shipmentData != null) {
             res.setShipmentInfo(shipmentData);
+            if (shipmentData.get("receiver") instanceof Map<?, ?> rMap) {
+                if (rMap.get("lat") instanceof Number n) destLat = n.doubleValue();
+                if (rMap.get("lng") instanceof Number n) destLng = n.doubleValue();
+            }
+            if (shipmentData.get("package") instanceof Map<?, ?> pMap) {
+                if (pMap.get("priority") != null) priority = pMap.get("priority").toString();
+            }
+            if (shipmentData.get("expectedDelivery") != null) {
+                expectedDelivery = shipmentData.get("expectedDelivery").toString();
+            }
+        }
+
+        // Run Smart ETA Calculator
+        if (etaCalculator != null) {
+            SmartEtaCalculator.EtaResult eta = etaCalculator.computeEta(
+                    res.getCurrentLat(), res.getCurrentLng(),
+                    destLat, destLng,
+                    priority, expectedDelivery,
+                    null
+            );
+
+            res.setEstimatedDeliveryTime(eta.getEstimatedDeliveryTime());
+            res.setGuaranteedDeliveryDate(eta.getGuaranteedDeliveryDate());
+            res.setDelayStatus(eta.getDelayStatus());
+            res.setDelayMinutes(eta.getDelayMinutes());
+            res.setRemainingDistanceKm(eta.getRemainingDistanceKm());
+            res.setEstimatedSpeedKmph(eta.getEstimatedSpeedKmph());
+            res.setDelayReason(eta.getDelayReason());
+            res.setDelayed(eta.isDelayed());
         }
 
         return res;
+    }
+
+    public void recalculateAndSyncEta(String trackingId, Double currentLat, Double currentLng, Double speed) {
+        try {
+            Map<String, Object> shipmentData = shipmentClient.getShipmentDetails(trackingId);
+            if (shipmentData == null || etaCalculator == null) return;
+
+            Double destLat = null, destLng = null;
+            String priority = "STANDARD";
+            String expectedDelivery = null;
+            String customerId = null;
+
+            if (shipmentData.get("receiver") instanceof Map<?, ?> rMap) {
+                if (rMap.get("lat") instanceof Number n) destLat = n.doubleValue();
+                if (rMap.get("lng") instanceof Number n) destLng = n.doubleValue();
+            }
+            if (shipmentData.get("package") instanceof Map<?, ?> pMap) {
+                if (pMap.get("priority") != null) priority = pMap.get("priority").toString();
+            }
+            if (shipmentData.get("expectedDelivery") != null) {
+                expectedDelivery = shipmentData.get("expectedDelivery").toString();
+            }
+            if (shipmentData.get("customerId") != null) {
+                customerId = shipmentData.get("customerId").toString();
+            }
+
+            SmartEtaCalculator.EtaResult eta = etaCalculator.computeEta(
+                    currentLat, currentLng,
+                    destLat, destLng,
+                    priority, expectedDelivery,
+                    speed
+            );
+
+            shipmentClient.syncEtaToShipment(
+                    trackingId,
+                    eta.getEstimatedDeliveryTime(),
+                    eta.getDelayStatus(),
+                    eta.getDelayMinutes(),
+                    eta.getRemainingDistanceKm(),
+                    eta.getEstimatedSpeedKmph(),
+                    eta.getDelayReason()
+            );
+
+            if (eta.isDelayed()) {
+                notificationClient.sendDelayAlert(
+                        trackingId,
+                        eta.getDelayStatus(),
+                        eta.getDelayMinutes(),
+                        eta.getEstimatedDeliveryTime(),
+                        customerId,
+                        eta.getDelayReason()
+                );
+            }
+        } catch (Exception e) {
+            log.warn("Could not calculate/sync ETA for {}: {}", trackingId, e.getMessage());
+        }
     }
 }

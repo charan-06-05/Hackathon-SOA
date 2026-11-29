@@ -89,6 +89,12 @@ public class ShipmentService {
         s.setPrice(price);
         s.setBookingDate(LocalDate.now().minusDays(1).toString());
         s.setExpectedDelivery(LocalDate.now().plusDays(2).toString());
+        s.setEstimatedDeliveryTime(LocalDate.now().plusDays(2).toString() + " 18:00");
+        s.setDelayStatus("ON_TIME");
+        s.setDelayMinutes(0);
+        s.setRemainingDistanceKm(280.0);
+        s.setEstimatedSpeedKmph(45.0);
+        s.setDelayReason("On schedule");
         shipmentRepository.save(s);
     }
 
@@ -128,6 +134,12 @@ public class ShipmentService {
         shipment.setPrice(req.getPrice() != null ? req.getPrice() : calculatePrice(req.getPackageInfo()));
         shipment.setBookingDate(LocalDate.now().toString());
         shipment.setExpectedDelivery(LocalDate.now().plusDays(3).toString());
+        shipment.setEstimatedDeliveryTime(LocalDate.now().plusDays(3).toString() + " 18:00");
+        shipment.setDelayStatus("ON_TIME");
+        shipment.setDelayMinutes(0);
+        shipment.setRemainingDistanceKm(0.0);
+        shipment.setEstimatedSpeedKmph(45.0);
+        shipment.setDelayReason("Order booked and scheduled");
 
         CurrentLocationInfo initialLocation = new CurrentLocationInfo(
                 req.getSender().getSenderCity() + " Hub",
@@ -469,5 +481,58 @@ public class ShipmentService {
                 .orElseThrow(() -> new IllegalArgumentException("Shipment not found: " + id));
 
         shipmentRepository.delete(s);
+    }
+
+    /**
+     * Update dynamic ETA and Delay status (invoked by Tracking Service)
+     */
+    @Transactional
+    public ShipmentResponse updateEta(String idOrTrackingId, UpdateEtaRequest req) {
+        Shipment s = shipmentRepository.findById(idOrTrackingId)
+                .or(() -> shipmentRepository.findByTrackingIdIgnoreCase(idOrTrackingId))
+                .orElseThrow(() -> new IllegalArgumentException("Shipment not found: " + idOrTrackingId));
+
+        if (req.getEstimatedDeliveryTime() != null) s.setEstimatedDeliveryTime(req.getEstimatedDeliveryTime());
+        if (req.getDelayStatus() != null) s.setDelayStatus(req.getDelayStatus());
+        if (req.getDelayMinutes() != null) s.setDelayMinutes(req.getDelayMinutes());
+        if (req.getRemainingDistanceKm() != null) s.setRemainingDistanceKm(req.getRemainingDistanceKm());
+        if (req.getEstimatedSpeedKmph() != null) s.setEstimatedSpeedKmph(req.getEstimatedSpeedKmph());
+        if (req.getDelayReason() != null) s.setDelayReason(req.getDelayReason());
+
+        Shipment updated = shipmentRepository.save(s);
+
+        // If delayed, dispatch automatic delay notification
+        if ("DELAYED".equalsIgnoreCase(s.getDelayStatus()) || "POTENTIAL_DELAY".equalsIgnoreCase(s.getDelayStatus())) {
+            notificationClient.sendNotification(
+                    "⚠️ Delivery Delay Alert: " + s.getTrackingId(),
+                    "Your shipment " + s.getTrackingId() + " has encountered a delay. New Estimated Delivery: " + s.getEstimatedDeliveryTime() + " (" + s.getDelayReason() + ").",
+                    "delay_alert",
+                    "customer",
+                    s.getTrackingId(),
+                    s.getCustomerId()
+            );
+        }
+
+        return ShipmentResponse.fromEntity(updated, trackingClient.getCheckpoints(s.getTrackingId()));
+    }
+
+    /**
+     * Get delayed shipments for monitoring (Admin / Customer filter)
+     */
+    public List<ShipmentResponse> getDelayedShipments(Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        List<Shipment> list = shipmentRepository.findByDelayStatusIn(List.of("DELAYED", "POTENTIAL_DELAY"));
+        if (!isAdmin && userEmail != null) {
+            list = list.stream()
+                    .filter(s -> userEmail.equalsIgnoreCase(s.getCustomerEmail()))
+                    .collect(Collectors.toList());
+        }
+
+        return list.stream()
+                .map(s -> ShipmentResponse.fromEntity(s, trackingClient.getCheckpoints(s.getTrackingId())))
+                .collect(Collectors.toList());
     }
 }

@@ -1,13 +1,14 @@
 -- SwiftDispatch Logistics - Multi-Service PostgreSQL Database Initialization
+-- Idempotent creation of additional databases (swift_auth_db is created by POSTGRES_DB)
 
--- 1. Auth Database
-CREATE DATABASE swift_auth_db;
+SELECT 'CREATE DATABASE swift_auth_db'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'swift_auth_db')\gexec
 
--- 2. Shipment Database
-CREATE DATABASE swift_shipment_db;
+SELECT 'CREATE DATABASE swift_shipment_db'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'swift_shipment_db')\gexec
 
--- 3. Tracking Database
-CREATE DATABASE swift_tracking_db;
+SELECT 'CREATE DATABASE swift_tracking_db'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'swift_tracking_db')\gexec
 
--- 4. Notification Database
-CREATE DATABASE swift_notification_db;
+SELECT 'CREATE DATABASE swift_notification_db'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'swift_notification_db')\gexec

@@ -46,6 +46,10 @@ public class NotificationService {
                     "Invoice INV-2024-001 has been settled successfully for shipment SWD-8942-IN.",
                     "booking", "customer", "SWD-8942-IN", "CUST-1001", true, "Yesterday");
 
+            seedNotification("notif-5", "⚠️ Delivery Delay Alert: SWD-3180-IN",
+                    "Shipment SWD-3180-IN has encountered transit congestion. Smart ETA recalculated: Nov 30, 08:30 PM (+3 hrs delay).",
+                    "delay_alert", "customer", "SWD-3180-IN", "CUST-1001", false, "15 minutes ago");
+
             log.info("Demo notifications seeded successfully.");
         }
     }

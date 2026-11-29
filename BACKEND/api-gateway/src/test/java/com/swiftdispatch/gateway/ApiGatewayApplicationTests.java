@@ -2,11 +2,10 @@ package com.swiftdispatch.gateway;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
-@SpringBootTest(properties = {
-    "eureka.client.enabled=false",
-    "spring.cloud.discovery.enabled=false"
-})
+@SpringBootTest
+@ActiveProfiles("test")
 class ApiGatewayApplicationTests {
 
     @Test
@@ -14,3 +13,4 @@ class ApiGatewayApplicationTests {
         // Confirms API Gateway context and route definitions load successfully
     }
 }
+

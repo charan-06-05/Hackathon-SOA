@@ -31,11 +31,9 @@ class NotificationServiceTest {
     private NotificationService notificationService;
 
     private Notification sampleNotification;
-    private AutoCloseable closeable;
 
     @BeforeEach
     void setUp() {
-        closeable = MockitoAnnotations.openMocks(this);
         sampleNotification = new Notification();
         sampleNotification.setId("notif-101");
         sampleNotification.setTitle("Out for Delivery: SWD-8942-IN");
@@ -46,13 +44,6 @@ class NotificationServiceTest {
         sampleNotification.setUserId("CUST-1001");
         sampleNotification.setRead(false);
         sampleNotification.setTimestamp("10 minutes ago");
-    }
-
-    @AfterEach
-    void tearDown() throws Exception {
-        if (closeable != null) {
-            closeable.close();
-        }
     }
 
     @Test

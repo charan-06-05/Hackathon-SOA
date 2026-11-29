@@ -66,6 +66,24 @@ public class Shipment {
     @Column(nullable = false)
     private Double price = 0.0;
 
+    @Column(length = 60)
+    private String estimatedDeliveryTime;
+
+    @Column(length = 30)
+    private String delayStatus = "ON_TIME";
+
+    @Column
+    private Integer delayMinutes = 0;
+
+    @Column
+    private Double remainingDistanceKm = 0.0;
+
+    @Column
+    private Double estimatedSpeedKmph = 45.0;
+
+    @Column(length = 255)
+    private String delayReason = "On schedule";
+
     public Shipment() {}
 
     public String getId() { return id; }
@@ -121,4 +139,22 @@ public class Shipment {
 
     public Double getPrice() { return price; }
     public void setPrice(Double price) { this.price = price; }
+
+    public String getEstimatedDeliveryTime() { return estimatedDeliveryTime; }
+    public void setEstimatedDeliveryTime(String estimatedDeliveryTime) { this.estimatedDeliveryTime = estimatedDeliveryTime; }
+
+    public String getDelayStatus() { return delayStatus; }
+    public void setDelayStatus(String delayStatus) { this.delayStatus = delayStatus; }
+
+    public Integer getDelayMinutes() { return delayMinutes; }
+    public void setDelayMinutes(Integer delayMinutes) { this.delayMinutes = delayMinutes; }
+
+    public Double getRemainingDistanceKm() { return remainingDistanceKm; }
+    public void setRemainingDistanceKm(Double remainingDistanceKm) { this.remainingDistanceKm = remainingDistanceKm; }
+
+    public Double getEstimatedSpeedKmph() { return estimatedSpeedKmph; }
+    public void setEstimatedSpeedKmph(Double estimatedSpeedKmph) { this.estimatedSpeedKmph = estimatedSpeedKmph; }
+
+    public String getDelayReason() { return delayReason; }
+    public void setDelayReason(String delayReason) { this.delayReason = delayReason; }
 }

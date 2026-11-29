@@ -36,28 +36,21 @@ class ShipmentServiceTest {
     private ShipmentService shipmentService;
 
     private Shipment sampleShipment;
-    private AutoCloseable closeable;
 
     @BeforeEach
     void setUp() {
-        closeable = MockitoAnnotations.openMocks(this);
         sampleShipment = new Shipment();
         sampleShipment.setId("shp-1001");
         sampleShipment.setTrackingId("SWD-8942-IN");
         sampleShipment.setCustomerId("CUST-1001");
         sampleShipment.setCustomerName("Rajesh Sharma");
+        sampleShipment.setBookingDate("2026-11-29");
+        sampleShipment.setExpectedDelivery("2026-12-02");
         sampleShipment.setStatus(ShipmentStatus.PENDING);
         sampleShipment.setSender(new SenderInfo("Rajesh", "+91-9876543210", "Address 1", "Mumbai", "MH", "400001", 19.0, 72.8));
         sampleShipment.setReceiver(new ReceiverInfo("Amit", "+91-9811223344", "Address 2", "Delhi", "DL", "110001", 28.6, 77.2));
         sampleShipment.setPackageInfo(new PackageInfo(PackageType.PARCEL, "Books", 2.0, DeliveryPriority.STANDARD, ""));
         sampleShipment.setPrice(310.0);
-    }
-
-    @AfterEach
-    void tearDown() throws Exception {
-        if (closeable != null) {
-            closeable.close();
-        }
     }
 
     @Test

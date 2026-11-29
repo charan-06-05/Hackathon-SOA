@@ -46,11 +46,9 @@ class TrackingServiceTest {
     private TrackingService trackingService;
 
     private TrackingCheckpoint sampleCheckpoint;
-    private AutoCloseable closeable;
 
     @BeforeEach
     void setUp() {
-        closeable = MockitoAnnotations.openMocks(this);
         sampleCheckpoint = new TrackingCheckpoint();
         sampleCheckpoint.setId("chk-001");
         sampleCheckpoint.setTrackingId("SWD-8942-IN");
@@ -63,13 +61,6 @@ class TrackingServiceTest {
         sampleCheckpoint.setLat(28.4650);
         sampleCheckpoint.setLng(77.0500);
         sampleCheckpoint.setTimestamp("Today, 10:00 AM");
-    }
-
-    @AfterEach
-    void tearDown() throws Exception {
-        if (closeable != null) {
-            closeable.close();
-        }
     }
 
     @Test

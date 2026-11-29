@@ -32,6 +32,8 @@ class ShipmentRepositoryTest {
         s.setSender(new SenderInfo("Sender", "+91-9876543210", "Addr 1", "Mumbai", "MH", "400001", 19.0, 72.8));
         s.setReceiver(new ReceiverInfo("Receiver", "+91-9811223344", "Addr 2", "Delhi", "DL", "110001", 28.6, 77.2));
         s.setPackageInfo(new PackageInfo(PackageType.PARCEL, "Documents", 1.5, DeliveryPriority.EXPRESS, ""));
+        s.setBookingDate("2026-11-29");
+        s.setExpectedDelivery("2026-12-02");
         s.setPrice(250.0);
         return s;
     }
